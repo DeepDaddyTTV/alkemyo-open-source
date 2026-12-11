@@ -29,7 +29,7 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 
 ## Exact sources
 
-Each alkemyo build that ships these libraries gets a **GitHub Release** in this repository, tagged with the build (`build-57` for Build 57, `v0.58.0` for 0.58.0, `v0.59.0-tf1` for the 0.59.0 test build). Its assets are the exact upstream source archives used, listed with their sha256 in the build's folder (`build-57/`, `0.58.0/` or `0.59.0/`: `README.md`, `manifest.json` and `SHA256SUMS`). The `apple/` builder on the release's tag is the one that matches that build. The builders refuse any archive whose checksum doesn't match.
+Each alkemyo build that ships these libraries gets a **GitHub Release** in this repository, tagged with the build (`build-57` for Build 57, `v0.58.0` for 0.58.0, `v0.59.0-tf1` and `v0.59.0-tf2` for the 0.59.0 test builds). Its assets are the exact upstream source archives used, listed with their sha256 in the build's folder (`build-57/`, `0.58.0/` or `0.59.0/`: `README.md`, `manifest.json` and `SHA256SUMS`). The `apple/` builder on the release's tag is the one that matches that build. The builders refuse any archive whose checksum doesn't match.
 
 Upstream sources:
 - FFmpeg: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz
