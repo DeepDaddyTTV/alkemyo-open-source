@@ -1,10 +1,10 @@
 # alkemyo 0.59.0 sources
 
-These are the exact upstream sources behind the media libraries in alkemyo 0.59.0 for iPhone, iPad and Apple TV (first published with the 0.59.0 test build, tag `v0.59.0-tf1`):
+These are the exact upstream sources behind the media libraries in alkemyo 0.59.0 for iPhone, iPad and Apple TV (first published with the 0.59.0 test build, tag `v0.59.0-tf1`; test build 2, tag `v0.59.0-tf2`, uses the same sources):
 `AlkemyoFFmpeg.framework` (FFmpeg), `AlkemyoMPV.framework` (mpv, with the libraries below linked statically inside it)
 and `AlkemyoASS.framework` (libass with FreeType, HarfBuzz, FriBidi and libunibreak, as one replaceable library).
 The frameworks are built from the same sources and patches as 0.58.0, and the archives are the same files, with the same
-checksums, as 0.58.0's and Build 57's. Each one is an asset of the `v0.59.0-tf1` GitHub Release in this repository. `manifest.json` has the same list in
+checksums, as 0.58.0's and Build 57's. Each one is an asset of the `v0.59.0-tf1` and `v0.59.0-tf2` GitHub Releases in this repository. `manifest.json` has the same list in
 machine-readable form, and `SHA256SUMS` lets you check the downloads with `shasum -a 256 -c SHA256SUMS`.
 
 Our changes to mpv are in `apple/patches/` (`libmpv_alkemyo.c`, `alkemyo_native_buffer.h` and the tvOS AVFoundation
