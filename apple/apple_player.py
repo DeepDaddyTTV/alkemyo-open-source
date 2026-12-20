@@ -5,8 +5,8 @@ Three separate dynamic frameworks per Apple platform, each with its own install 
     AlkemyoFFmpeg    FFmpeg compiled from the pinned source, LGPL 2.1 (no version3, no GPL, no external TLS)
     AlkemyoMPV       mpv compiled from the pinned source (-Dgpl=false) with only the allow-listed prebuilt static
                      libraries, linked to AlkemyoFFmpeg
-    AlkemyoASS       libass with FreeType, HarfBuzz, FriBidi and libunibreak (allow-listed prebuilt static libraries)
-                     as one replaceable library, with no alkemyo code in it
+    AlkemyoASS       libass with FreeType, HarfBuzz, FriBidi and libunibreak, compiled from their pinned source
+                     (apple_ass.py) as one replaceable library, with no alkemyo code in it
 
 alkemyo's own AUTOMAIL media layer (AlkemyoAutomail.framework, not part of this kit) links AlkemyoFFmpeg and AlkemyoASS
 dynamically, so replacing either framework replaces what AUTOMAIL uses too.
@@ -15,6 +15,7 @@ apple/pins/apple-player-allowlist.json is the list of what may be linked; every 
 Builds need macOS with Xcode, and for AlkemyoMPV meson, ninja and pkg-config.
 """
 import hashlib, json, os, pathlib, plistlib, re, shutil, subprocess, tarfile, zipfile
+import apple_ass
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Downloaded, checksum-pinned inputs and the FFmpeg source tree (no spaces allowed: FFmpeg's configure rejects them).
@@ -415,34 +416,34 @@ def build_mpv(platform, sdk, work, archive, tools, evidence):
 
 def build_ass(platform, work, sdks=None):
     """AlkemyoASS.xcframework: libass and its text libraries as one replaceable library, with no alkemyo code in it (as AlkemyoFFmpeg
-    is for FFmpeg), so FriBidi's LGPL stays satisfied and AUTOMAIL draws full ASS/SSA without depending on mpv."""
+    is for FFmpeg), so FriBidi's LGPL stays satisfied and AUTOMAIL draws full ASS/SSA without depending on mpv. Every library is compiled
+    from its pinned source with debug info (apple_ass.py), so the archive's dSYM reads back its crash reports."""
     work = work.absolute(); rules = allowlist()['frameworks']['AlkemyoASS']
     frameworks, records = [], []
     for sdk, slice_info in PLATFORMS[platform]['sdks'].items():
         if sdks and sdk not in sdks: continue
         directory = work / 'ass' / sdk; directory.mkdir(parents=True, exist_ok=True)
-        archives, pinned_records = [], []
-        for name in rules['archives']:
-            library, record = extract_static(name, platform, sdk, directory / 'lib'); archives.append(library); pinned_records.append(record)
         framework = directory / 'AlkemyoASS.framework'; framework.mkdir(exist_ok=True)
         binary = framework / 'AlkemyoASS'; sdkpath = sdk_path(sdk)
+        archives, public_headers, source_records = apple_ass.build(sdk, sdkpath, slice_info['target'], directory / 'source')
+        if [r['name'] for r in source_records] != rules['archives']: raise RuntimeError('AlkemyoASS libraries break the allow-list')
         (directory / 'empty.c').write_text('', encoding='utf-8')
         command = ['xcrun', '--sdk', sdk, 'clang', '-target', slice_info['target'], '-isysroot', sdkpath, '-dynamiclib',
                    '-Wl,-install_name,@rpath/AlkemyoASS.framework/AlkemyoASS', '-Wl,-exported_symbol,_ass_*', '-g', '-o', str(binary), str(directory / 'empty.c')]
         command += link_map('AlkemyoASS', sdk) + ['-Wl,-force_load,' + str(p) for p in archives]
         command += ['-lc++', '-lz', '-lbz2', '-liconv', '-framework', 'CoreText', '-framework', 'CoreGraphics', '-framework', 'CoreFoundation']
         with (directory / 'link.log').open('w', encoding='utf-8') as log: run(command, stdout=log, stderr=subprocess.STDOUT)
-        extract_headers('Libass', platform, sdk, framework / 'Headers', '')
+        for header in ['ass.h', 'ass_types.h']: write_changed(framework / 'Headers/ass' / header, (public_headers / header).read_bytes())
         info_plist(framework, 'AlkemyoASS', rules['identifier'], platform, sdk)
         checked = check_binary(binary, 'AlkemyoASS', required_symbols=['_ass_library_init', '_ass_render_frame', '_ass_read_memory'],
                                forbidden_symbols=['_mpv_create', '_avformat_open_input'])
         debug_symbols(binary, framework)
         run(['codesign', '--force', '--sign', '-', framework])
         frameworks.append(framework)
-        records.append({'sdk': sdk, 'target': slice_info['target'], 'link_command': command, 'archives': pinned_records, **checked})
+        records.append({'sdk': sdk, 'target': slice_info['target'], 'link_command': command, 'archives': source_records, **checked})
     out = ROOT / PLATFORMS[platform]['output']
     xcframework(frameworks, out / 'AlkemyoASS.xcframework')
-    receipt = {'schema': 1, 'framework': 'AlkemyoASS', 'licence': rules['licence'], 'builder_sha256': digest(__file__),
+    receipt = {'schema': 2, 'framework': 'AlkemyoASS', 'licence': rules['licence'], 'builder_sha256': digest(__file__), 'source_builder_sha256': digest(apple_ass.__file__), 'source_spec_sha256': digest(apple_ass.SPEC),
                'allowlist_sha256': digest(ALLOWLIST), 'slices': records}
     (out / 'ass-build.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
     return receipt

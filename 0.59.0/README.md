@@ -1,11 +1,15 @@
 # alkemyo 0.59.0 sources
 
-These are the exact upstream sources behind the media libraries in alkemyo 0.59.0 for iPhone, iPad and Apple TV (first published with the 0.59.0 test build, tag `v0.59.0-tf1`; test build 2, tag `v0.59.0-tf2`, uses the same sources):
+These are the exact upstream sources behind the media libraries in alkemyo 0.59.0 for iPhone, iPad, Apple TV, Mac and Android. They were first published with the first 0.59.0 test build, tag `v0.59.0-tf1`; test build 2, tag `v0.59.0-tf2`, uses the same sources. On iPhone, iPad and Apple TV they make
 `AlkemyoFFmpeg.framework` (FFmpeg), `AlkemyoMPV.framework` (mpv, with the libraries below linked statically inside it)
 and `AlkemyoASS.framework` (libass with FreeType, HarfBuzz, FriBidi and libunibreak, as one replaceable library).
-The frameworks are built from the same sources and patches as 0.58.0, and the archives are the same files, with the same
-checksums, as 0.58.0's and Build 57's. Each one is an asset of the `v0.59.0-tf1` and `v0.59.0-tf2` GitHub Releases in this repository. `manifest.json` has the same list in
+Since test build 6, `AlkemyoASS.framework` is compiled straight from these sources by `apple/apple_ass.py`. The archives are the same files, with the same
+checksums, as 0.58.0's and Build 57's. Each one is an asset of the `v0.59.0-tf7` GitHub Release in this repository; all but MPVKit's are also on the earlier 0.59.0 test builds'. `manifest.json` has the same list in
 machine-readable form, and `SHA256SUMS` lets you check the downloads with `shasum -a 256 -c SHA256SUMS`.
+
+The same files are the sources for two more platforms:
+- **Mac:** `libalkemyo-mpv.dylib`. FFmpeg is compiled from this source. The other libraries come from the same MPVKit archives listed below. Its mpv is MPVKit 1.0.0's build of mpv 0.41.0, not the one compiled for iPhone, iPad and Apple TV. `MPVKit-288527df.tar.gz` has its build recipe and its three mpv patches (`Sources/BuildScripts/patch/libmpv`), which apply to mpv 0.41.0.
+- **Android:** FFmpeg's shared libraries and `libfribidi.so`, plus libass, FreeType and HarfBuzz inside `libalkemyo_media.so`, all compiled from these sources.
 
 Our changes to mpv are in `apple/patches/` (`libmpv_alkemyo.c`, `alkemyo_native_buffer.h` and the tvOS AVFoundation
 audio patch). To rebuild the frameworks and use your own copy, follow `RELINK.md`.
@@ -24,6 +28,7 @@ audio patch). To rebuild the frameworks and use your own copy, follow `RELINK.md
 | libdovi (dovi_tool dolby_vision) | 3.3.2 | MIT | `dovi_tool-libdovi-3.3.2.tar.gz` | `8ccb1922d7dbb57bc4f2c15c10b90c462f7a5f292efe317c116db923728dd3f1` | https://github.com/quietvoid/dovi_tool/archive/refs/tags/libdovi-3.3.2.tar.gz |
 | uchardet | 0.0.8 | MPL-1.1 | `uchardet-0.0.8.tar.xz` | `e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0` | https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz |
 | libbluray (with its bundled libudfread) | 1.4.0 | LGPL-2.1-or-later | `libbluray-1.4.0.tar.xz` | `77937baf07eadda4b2b311cf3af4c50269d2ea3165041f5843d96476c4c92777` | https://download.videolan.org/pub/videolan/libbluray/1.4.0/libbluray-1.4.0.tar.xz |
+| MPVKit (build recipe and mpv patches, for the Mac's mpv) | 1.0.0 (commit 288527dffbc6d3e63cce147fc7b520c64a791603) | LGPL-3.0 | `MPVKit-288527df.tar.gz` | `671bf1f40a48f284016f69c0c5b35ded83f64fdcbb90f4751493974ae45b854a` | https://github.com/mpvkit/MPVKit/archive/288527dffbc6d3e63cce147fc7b520c64a791603.tar.gz |
 
 The libplacebo asset is the `v7.360.1` tag with its submodules included, because the tag archive on the project's site
 leaves them empty and the build uses fast_float and glad from them. Submodule commits:
@@ -38,8 +43,8 @@ Rust: its archive has the `dolby_vision` crate and its `Cargo.lock`; the crates 
 
 ## Prebuilt static libraries
 
-The libraries other than FFmpeg and mpv are linked from MPVKit's prebuilt static archives, pinned by sha256 in
-`apple/pins/prebuilt-dependencies.json`. Each was built from the upstream source above by the MPVKit recipe named here.
+`AlkemyoASS.framework` uses none of these. Inside `AlkemyoMPV.framework`, the libraries other than FFmpeg and mpv are linked
+from MPVKit's prebuilt static archives, pinned by sha256 in `apple/pins/prebuilt-dependencies.json`. Each was built from the upstream source above by the MPVKit recipe named here.
 
 | Static library | Built by | Archive | SHA-256 |
 |---|---|---|---|

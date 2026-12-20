@@ -11,6 +11,16 @@ The LGPL lets you change these libraries and run alkemyo with your changed copy.
 1. Build libmpv-2.dll with the LGPL configuration in `windows/dependencies.json` and `compile-lgpl-libmpv.patch`.
 2. Replace `libmpv-2.dll` in the alkemyo folder. alkemyo records that the runtime is not the shipped one, but it doesn't refuse it. It needs only the libmpv 2 client API.
 
+## Mac
+1. On an Apple silicon Mac with Xcode, run `python3 mac/scripts/bootstrap-player.py`. It downloads the pinned inputs, checks each sha256, compiles FFmpeg and writes `mac/output/runtime/libalkemyo-mpv.dylib`. It stops if the result isn't "LGPL version 2.1 or later".
+2. Quit alkemyo and replace `Contents/Frameworks/libalkemyo-mpv.dylib` inside the app. Keep the same libmpv 2 client API.
+3. Re-sign the library, then the app, with your own identity: `codesign --force --sign "<your identity>" <path>`. Changing the library breaks alkemyo's own signature, so features that need that signature may stop working.
+
+## Android
+1. Build FFmpeg with `android/build-ffmpeg.py --target android-arm64 --ndk <ndk root> --out <folder>` (`android-arm` for 32-bit devices), and FriBidi with `android/build-android-libass.sh` (its first lines show the arguments). The second script needs meson, ninja and `xz` on your PATH. Both check the pinned sha256.
+2. Unpack the APK and replace the matching `.so` files in `lib/<abi>/`. Keep the same FFmpeg major versions.
+3. Repack it, align it with `zipalign`, and sign it with your own key using `apksigner`. Android treats a different key as a different app, so uninstall alkemyo first. That removes its data from the device.
+
 ## iPhone, iPad and Apple TV
 You need a Mac with Xcode, Python 3.12 or newer (the `python3` that comes with macOS is too old: the builder unpacks with
 `tarfile` filters), and these tools in one folder, as `bin/meson`, `bin/ninja` and `bin/pkg-config`: meson 1.4.2,
@@ -30,7 +40,8 @@ cache, in folders whose paths have no spaces. The cache is `cache/` inside the c
 1. Check out the tag for your alkemyo version (`v0.59.0-tf1` or `v0.59.0-tf2` for the 0.59.0 test builds, `v0.58.0`, or `build-57` for Build 57). Get the sources: download
    `ffmpeg-8.1.2.tar.xz` and `mpv-41f6a645.tar.gz` from that GitHub release (check them with `shasum -a 256 -c SHA256SUMS`), and put the FFmpeg archive at
    `<cache>/ffmpeg-expanded/downloads/ffmpeg-8.1.2.tar.xz`. Without it the builder downloads the same file from
-   ffmpeg.org. The statically linked libraries come from MPVKit's prebuilt archives, which the builder downloads from
+   ffmpeg.org. From 0.59.0 test build 6, AlkemyoASS's libraries are compiled from the sources in `apple/pins/ass-source.json`.
+   The libraries linked into AlkemyoMPV come from MPVKit's prebuilt archives, which the builder downloads from
    GitHub and checks against `apple/pins/prebuilt-dependencies.json`. Their sources are also release assets.
 2. Build the frameworks:
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "build": "0.59.0",
-  "purpose": "Corresponding source for the LGPL and other open-source libraries in the alkemyo 0.59.0 iPhone, iPad and Apple TV media frameworks (AlkemyoFFmpeg.framework, AlkemyoMPV.framework, AlkemyoASS.framework).",
+  "purpose": "Corresponding source for the LGPL and other open-source libraries in alkemyo 0.59.0: the iPhone, iPad and Apple TV media frameworks (AlkemyoFFmpeg.framework, AlkemyoMPV.framework, AlkemyoASS.framework), the Mac player library (libalkemyo-mpv.dylib) and the Android media libraries.",
   "patches": [
     "apple/patches/libmpv_alkemyo.c",
     "apple/patches/alkemyo_native_buffer.h",
@@ -15,7 +15,12 @@
       "file": "ffmpeg-8.1.2.tar.xz",
       "url": "https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz",
       "sha256": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
-      "size": 11710924
+      "size": 11710924,
+      "compiledFromSourceIn": [
+        "AlkemyoFFmpeg.framework",
+        "libalkemyo-mpv.dylib (Mac)",
+        "libavformat.so, libavcodec.so, libavutil.so and libswresample.so (Android)"
+      ]
     },
     {
       "name": "mpv",
@@ -39,8 +44,16 @@
           "archive": "Libass",
           "recipe": "https://github.com/mpvkit/libass-build/tree/0.17.5",
           "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.5/Libass.xcframework.zip",
-          "sha256": "3f4c576d2818ceb4544aa2a20e1f55846511c5e706fd19adc3ea9fd842270498"
+          "sha256": "3f4c576d2818ceb4544aa2a20e1f55846511c5e706fd19adc3ea9fd842270498",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
+      ],
+      "compiledFromSourceIn": [
+        "AlkemyoASS.framework",
+        "libalkemyo_media.so (Android)"
       ]
     },
     {
@@ -56,8 +69,16 @@
           "archive": "Libfreetype",
           "recipe": "https://github.com/mpvkit/libass-build/tree/0.17.5",
           "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.5/Libfreetype.xcframework.zip",
-          "sha256": "496ca62488530e14b1e4624d20ee2b237c0bd675cd70c19da578a5768302d02d"
+          "sha256": "496ca62488530e14b1e4624d20ee2b237c0bd675cd70c19da578a5768302d02d",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
+      ],
+      "compiledFromSourceIn": [
+        "AlkemyoASS.framework",
+        "libalkemyo_media.so (Android)"
       ]
     },
     {
@@ -73,8 +94,16 @@
           "archive": "Libharfbuzz",
           "recipe": "https://github.com/mpvkit/libass-build/tree/0.17.5",
           "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.5/Libharfbuzz.xcframework.zip",
-          "sha256": "aa8e0b9ca0387dac74e3e93c86e34d11982bb013b28022d0e6966a8427a35b2e"
+          "sha256": "aa8e0b9ca0387dac74e3e93c86e34d11982bb013b28022d0e6966a8427a35b2e",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
+      ],
+      "compiledFromSourceIn": [
+        "AlkemyoASS.framework",
+        "libalkemyo_media.so (Android)"
       ]
     },
     {
@@ -90,8 +119,16 @@
           "archive": "Libfribidi",
           "recipe": "https://github.com/mpvkit/libass-build/tree/0.17.5",
           "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.5/Libfribidi.xcframework.zip",
-          "sha256": "bc15e097b892f2f90424e4a27ba287070cc2f98a74a4da10e6d2481d15cf5ff9"
+          "sha256": "bc15e097b892f2f90424e4a27ba287070cc2f98a74a4da10e6d2481d15cf5ff9",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
+      ],
+      "compiledFromSourceIn": [
+        "AlkemyoASS.framework",
+        "libfribidi.so (Android)"
       ]
     },
     {
@@ -107,8 +144,15 @@
           "archive": "Libunibreak",
           "recipe": "https://github.com/mpvkit/libass-build/tree/0.17.5",
           "url": "https://github.com/mpvkit/libass-build/releases/download/0.17.5/Libunibreak.xcframework.zip",
-          "sha256": "940d9833cf4477d0a260d9f2b4066125bc0ff7bbc111ac3c90e774765b77a559"
+          "sha256": "940d9833cf4477d0a260d9f2b4066125bc0ff7bbc111ac3c90e774765b77a559",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
+      ],
+      "compiledFromSourceIn": [
+        "AlkemyoASS.framework"
       ]
     },
     {
@@ -124,7 +168,11 @@
           "archive": "Libplacebo",
           "recipe": "https://github.com/mpvkit/libplacebo-build/tree/7.360.1",
           "url": "https://github.com/mpvkit/libplacebo-build/releases/download/7.360.1/Libplacebo.xcframework.zip",
-          "sha256": "2fa3d54cb81f302d6f11c7b2f509af30944381c3b11ee9d35096eb4637a6e2dd"
+          "sha256": "2fa3d54cb81f302d6f11c7b2f509af30944381c3b11ee9d35096eb4637a6e2dd",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
       ],
       "submodules": {
@@ -148,7 +196,11 @@
           "archive": "lcms2",
           "recipe": "https://github.com/mpvkit/lcms2-build/tree/2.17.0",
           "url": "https://github.com/mpvkit/lcms2-build/releases/download/2.17.0/lcms2.xcframework.zip",
-          "sha256": "dc0dce0606f6ab6841a8ec5a6bd4448e2f3ef00661a050460f806c9393dc6982"
+          "sha256": "dc0dce0606f6ab6841a8ec5a6bd4448e2f3ef00661a050460f806c9393dc6982",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
       ]
     },
@@ -165,7 +217,11 @@
           "archive": "Libdovi",
           "recipe": "https://github.com/mpvkit/libdovi-build/tree/3.3.2",
           "url": "https://github.com/mpvkit/libdovi-build/releases/download/3.3.2/Libdovi.xcframework.zip",
-          "sha256": "e693e239808350868e79c5448ef9f02e2716bc822dd8632a41a368a1eae5ca7d"
+          "sha256": "e693e239808350868e79c5448ef9f02e2716bc822dd8632a41a368a1eae5ca7d",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
       ]
     },
@@ -182,7 +238,11 @@
           "archive": "Libuchardet",
           "recipe": "https://github.com/mpvkit/libuchardet-build/tree/0.0.8",
           "url": "https://github.com/mpvkit/libuchardet-build/releases/download/0.0.8/Libuchardet.xcframework.zip",
-          "sha256": "ea4f548a230a755e059144657cc9e2ff563c1cdeae03974c38f8b6e1a40303fb"
+          "sha256": "ea4f548a230a755e059144657cc9e2ff563c1cdeae03974c38f8b6e1a40303fb",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
       ]
     },
@@ -199,9 +259,43 @@
           "archive": "Libbluray",
           "recipe": "https://github.com/mpvkit/libbluray-build/tree/1.4.0",
           "url": "https://github.com/mpvkit/libbluray-build/releases/download/1.4.0/Libbluray.xcframework.zip",
-          "sha256": "bc037d34e2b0b5ab7f202fb371f5fb298136cc66fdf406c2172185d06f53f18d"
+          "sha256": "bc037d34e2b0b5ab7f202fb371f5fb298136cc66fdf406c2172185d06f53f18d",
+          "usedIn": [
+            "AlkemyoMPV.framework",
+            "libalkemyo-mpv.dylib (Mac)"
+          ]
         }
       ]
+    },
+    {
+      "name": "MPVKit (build recipe and mpv patches)",
+      "version": "1.0.0 (commit 288527dffbc6d3e63cce147fc7b520c64a791603)",
+      "licence": "LGPL-3.0",
+      "file": "MPVKit-288527df.tar.gz",
+      "url": "https://github.com/mpvkit/MPVKit/archive/288527dffbc6d3e63cce147fc7b520c64a791603.tar.gz",
+      "sha256": "671bf1f40a48f284016f69c0c5b35ded83f64fdcbb90f4751493974ae45b854a",
+      "size": 81924,
+      "usedFor": [
+        "mpv in libalkemyo-mpv.dylib (Mac)"
+      ]
     }
+  ],
+  "buildFiles": [
+    "android/FFmpeg-NOTICE-android.md",
+    "android/FFmpeg-NOTICE.md",
+    "android/build-android-libass.sh",
+    "android/build-ffmpeg.py",
+    "apple/apple_ass.py",
+    "apple/apple_player.py",
+    "apple/build.py",
+    "apple/pins/apple-player-allowlist.json",
+    "apple/pins/ass-source.json",
+    "apple/pins/ffmpeg-source.json",
+    "apple/pins/mpv-source-pin.json",
+    "apple/pins/prebuilt-dependencies.json",
+    "mac/scripts/bootstrap-player.py",
+    "mac/scripts/build-player-ffmpeg.py",
+    "mac/scripts/player-dependencies.json",
+    "mac/scripts/player-ffmpeg-source.json"
   ]
 }
