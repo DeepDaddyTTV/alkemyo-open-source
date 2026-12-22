@@ -6,7 +6,27 @@
     "name": "mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z",
     "url": "https://github.com/zhongfly/mpv-winbuild/releases/download/2026-10-03-413ff0b1cd/mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z",
     "sha256": "12a9966bad239672c97276f01a9e625504e0b1d1fdcff95256066eeb8ffb1f21",
-    "bytes": 28847776
+    "bytes": 28847776,
+    "fallbacks": [
+      {
+        "description": "The same archive, byte for byte, inside the published alkemyo 0.58.4 Windows package (SourceArchives/).",
+        "repository": "DeepDaddyTTV/alkemyo",
+        "tag": "dev-0-58-4",
+        "asset": "Alkemyo-Windows-x64-0.58.4.zip",
+        "sha256": "7660c4438347a7f59e7d1c0331395417711abbb66fc6f57d7a3998c470f90480",
+        "bytes": 283450656,
+        "entry": "Alkemyo-Windows-x64-0.58.4/SourceArchives/mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z"
+      },
+      {
+        "description": "The same archive inside the published alkemyo 0.58.3 Windows package.",
+        "repository": "DeepDaddyTTV/alkemyo",
+        "tag": "dev-0-58-3",
+        "asset": "Alkemyo-Windows-x64-0.58.3.zip",
+        "sha256": "83e638ad8586dabc412e0297aa769fd01ffd8db4f486b838615aacf57837da37",
+        "bytes": 283346465,
+        "entry": "Alkemyo-Windows-x64-0.58.3/SourceArchives/mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z"
+      }
+    ]
   },
   "dll": {
     "name": "libmpv-2.dll",
@@ -194,6 +214,80 @@
       "sha256": "d19c51381fd6464b3041d87e0bfe448a8595bf76a125c98c0ac27582cb2397d7",
       "bytes": 8316,
       "role": "Exact builder LGPL configuration patch."
+    },
+    {
+      "archive": "lame_4.0.orig.tar.gz",
+      "url": "https://snapshot.debian.org/file/e3630adf399d8917d4da19b96937b7f9b12774ea",
+      "sha256": "3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb",
+      "bytes": 1496810,
+      "role": "LGPL source of LAME, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "openal-soft_1.25.2.orig.tar.gz",
+      "url": "https://snapshot.debian.org/file/8cf5690aa40448721efb58e19b12bc9e6db4cc7b",
+      "sha256": "9f673b0fc7b3cf123c21baeffb392abf20d267bb1cdf95ac49cd60a7c8005812",
+      "bytes": 1409033,
+      "role": "LGPL source of OpenAL Soft, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "libssh_0.12.2.orig.tar.xz",
+      "url": "https://snapshot.debian.org/file/e16b9c198a8e786899b46f078210a77d8407b4fc",
+      "sha256": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f",
+      "bytes": 759680,
+      "role": "LGPL source of libssh, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "libsoxr_0.1.3.orig.tar.xz",
+      "url": "https://snapshot.debian.org/file/32ea46b1a8c0c15f835422892d02fce8286aec3c",
+      "sha256": "b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889",
+      "bytes": 94384,
+      "role": "LGPL source of soxr, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "fribidi_1.0.16.orig.tar.xz",
+      "url": "https://snapshot.debian.org/file/5ba608506055bd0df5f856cef155f0550f9ff47e",
+      "sha256": "1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c",
+      "bytes": 1098260,
+      "role": "LGPL source of FriBidi, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "libbluray_1.5.0.orig.tar.xz",
+      "url": "https://snapshot.debian.org/file/450a2eda87744bd5e5c3d325d1186165002df1c3",
+      "sha256": "f676408e91a5d321abf8b8d4dfdae36205c297dab5c54c3ec519639025f474a2",
+      "bytes": 473072,
+      "role": "LGPL source of libbluray, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "libudfread_1.2.0.orig.tar.xz",
+      "url": "https://snapshot.debian.org/file/c48b2033b6e835418a4a1144f3615ca866ecf96f",
+      "sha256": "bb477cbd4cfbfc7787d9d05b71ee5e70430f5cfebf1297497f7e83547958050f",
+      "bytes": 28732,
+      "role": "LGPL source of libudfread, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "uchardet_0.0.8.orig.tar.xz",
+      "url": "https://snapshot.debian.org/file/fdc11673bfb0939f48825bf811b64af709339c80",
+      "sha256": "e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0",
+      "bytes": 222648,
+      "role": "LGPL source of uchardet, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "libplacebo_7.360.1.orig.tar.gz",
+      "url": "https://snapshot.debian.org/file/3813b66d17f6881f2b1d7d6a34a5633ade47d955",
+      "sha256": "3e697b2831fe75acbe096ac85114c3b425c25bbbac427b03a923ac0f4db27e79",
+      "bytes": 863181,
+      "role": "LGPL source of libplacebo, statically linked into libmpv-2.dll: the upstream release (Debian's byte copy of it), the one nearest before the 2026-10-03 build."
+    },
+    {
+      "archive": "libiconv-1.19.tar.gz",
+      "url": "https://ftp.gnu.org/gnu/libiconv/libiconv-1.19.tar.gz",
+      "sha256": "88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6",
+      "bytes": 5921103,
+      "role": "LGPL source of GNU libiconv, statically linked into libmpv-2.dll: the release nearest before the 2026-10-03 build."
     }
-  ]
+  ],
+  "staticLibraryLicences": {
+    "inventory": "Licenses/libmpv-static/inventory.json",
+    "mplSource": "subrandr (MPL-2.0, mpv's Rust subtitle renderer, compiled into libmpv-2.dll): source at https://github.com/afishhh/subrandr"
+  }
 }
