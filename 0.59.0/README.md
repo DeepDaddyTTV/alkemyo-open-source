@@ -1,15 +1,17 @@
 # alkemyo 0.59.0 sources
 
-These are the exact upstream sources behind the media libraries in alkemyo 0.59.0 for iPhone, iPad, Apple TV, Mac and Android. They were first published with the first 0.59.0 test build, tag `v0.59.0-tf1`; test build 2, tag `v0.59.0-tf2`, uses the same sources. On iPhone, iPad and Apple TV they make
+These are the exact upstream sources behind the media libraries in alkemyo 0.59.0 for iPhone, iPad, Apple TV, Mac and Android. They are the assets of the `v0.59.0` GitHub Release in this repository. They were first published with the first 0.59.0 test build, tag `v0.59.0-tf1`, and every later test build up to `v0.59.0-tf8` uses the same files. On iPhone, iPad and Apple TV they make
 `AlkemyoFFmpeg.framework` (FFmpeg), `AlkemyoMPV.framework` (mpv, with the libraries below linked statically inside it)
 and `AlkemyoASS.framework` (libass with FreeType, HarfBuzz, FriBidi and libunibreak, as one replaceable library).
 Since test build 6, `AlkemyoASS.framework` is compiled straight from these sources by `apple/apple_ass.py`. The archives are the same files, with the same
-checksums, as 0.58.0's and Build 57's. Each one is an asset of the `v0.59.0-tf7` GitHub Release in this repository; all but MPVKit's are also on the earlier 0.59.0 test builds'. `manifest.json` has the same list in
+checksums, as 0.58.0's and Build 57's. Each one is an asset of the `v0.59.0` GitHub Release in this repository, and of `v0.59.0-tf7` and `v0.59.0-tf8`; all but MPVKit's are also on the earlier 0.59.0 test builds'. `manifest.json` has the same list in
 machine-readable form, and `SHA256SUMS` lets you check the downloads with `shasum -a 256 -c SHA256SUMS`.
 
 The same files are the sources for two more platforms:
 - **Mac:** `libalkemyo-mpv.dylib`. FFmpeg is compiled from this source. The other libraries come from the same MPVKit archives listed below. Its mpv is MPVKit 1.0.0's build of mpv 0.41.0, not the one compiled for iPhone, iPad and Apple TV. `MPVKit-288527df.tar.gz` has its build recipe and its three mpv patches (`Sources/BuildScripts/patch/libmpv`), which apply to mpv 0.41.0.
 - **Android:** FFmpeg's shared libraries and `libfribidi.so`, plus libass, FreeType and HarfBuzz inside `libalkemyo_media.so`, all compiled from these sources.
+
+Windows and Linux build their media runtime from the pins in this repository's `windows/` and `linux/` folders, not from the archives above. On Windows, `windows/dependencies.json` names libmpv-2.dll's mpv, FFmpeg and builder sources and the LGPL sources of the libraries linked statically into it (LAME, OpenAL Soft, libssh, soxr, FriBidi, libbluray, libudfread, uchardet, libplacebo and GNU libiconv), with their checksums in `windows/SHA256SUMS`; every alkemyo Windows package also carries those archives in its `SourceArchives` folder.
 
 Our changes to mpv are in `apple/patches/` (`libmpv_alkemyo.c`, `alkemyo_native_buffer.h` and the tvOS AVFoundation
 audio patch). To rebuild the frameworks and use your own copy, follow `RELINK.md`.

@@ -37,7 +37,7 @@ FFmpeg's `configure` refuses paths with spaces. Clone this repository, and keep 
 cache, in folders whose paths have no spaces. The cache is `cache/` inside the clone unless you set
 `ALKEMYO_PLAYER_CACHE` to another folder.
 
-1. Check out the tag for your alkemyo version (`v0.59.0-tf1` or `v0.59.0-tf2` for the 0.59.0 test builds, `v0.58.0`, or `build-57` for Build 57). Get the sources: download
+1. Check out the tag for your alkemyo version (`v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds, `v0.58.0`, or `build-57` for Build 57). Get the sources: download
    `ffmpeg-8.1.2.tar.xz` and `mpv-41f6a645.tar.gz` from that GitHub release (check them with `shasum -a 256 -c SHA256SUMS`), and put the FFmpeg archive at
    `<cache>/ffmpeg-expanded/downloads/ffmpeg-8.1.2.tar.xz`. Without it the builder downloads the same file from
    ffmpeg.org. From 0.59.0 test build 6, AlkemyoASS's libraries are compiled from the sources in `apple/pins/ass-source.json`.
