@@ -6,27 +6,7 @@
     "name": "mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z",
     "url": "https://github.com/zhongfly/mpv-winbuild/releases/download/2026-10-03-413ff0b1cd/mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z",
     "sha256": "12a9966bad239672c97276f01a9e625504e0b1d1fdcff95256066eeb8ffb1f21",
-    "bytes": 28847776,
-    "fallbacks": [
-      {
-        "description": "The same archive, byte for byte, inside the published alkemyo 0.58.4 Windows package (SourceArchives/).",
-        "repository": "DeepDaddyTTV/alkemyo",
-        "tag": "dev-0-58-4",
-        "asset": "Alkemyo-Windows-x64-0.58.4.zip",
-        "sha256": "7660c4438347a7f59e7d1c0331395417711abbb66fc6f57d7a3998c470f90480",
-        "bytes": 283450656,
-        "entry": "Alkemyo-Windows-x64-0.58.4/SourceArchives/mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z"
-      },
-      {
-        "description": "The same archive inside the published alkemyo 0.58.3 Windows package.",
-        "repository": "DeepDaddyTTV/alkemyo",
-        "tag": "dev-0-58-3",
-        "asset": "Alkemyo-Windows-x64-0.58.3.zip",
-        "sha256": "83e638ad8586dabc412e0297aa769fd01ffd8db4f486b838615aacf57837da37",
-        "bytes": 283346465,
-        "entry": "Alkemyo-Windows-x64-0.58.3/SourceArchives/mpv-dev-lgpl-x86_64-20261003-git-413ff0b1cd.7z"
-      }
-    ]
+    "bytes": 28847776
   },
   "dll": {
     "name": "libmpv-2.dll",
