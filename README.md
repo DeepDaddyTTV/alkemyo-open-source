@@ -28,7 +28,7 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 - `android/`: `build-ffmpeg.py` (FFmpeg) and `build-android-libass.sh` (FriBidi, libass, FreeType and HarfBuzz), with the pinned versions and sha256.
 - `mac/scripts/`: `bootstrap-player.py` (which uses `build-player-ffmpeg.py`) builds `libalkemyo-mpv.dylib`; `player-dependencies.json` and `player-ffmpeg-source.json` pin its inputs. FFmpeg is compiled from source. mpv and the other libraries are linked from MPVKit's prebuilt static archives. The OpenSSL, GnuTLS, Nettle and GMP entries are listed but not linked.
 - `linux/`: `build-linux-player.py`, `linux-player-sources.json` (pinned tarballs, with sha256 and the mpv git tree id), and the Ubuntu 22.04 Docker entry point.
-- `windows/`: the runtime's `dependencies.json`, the LGPL compile patch and SHA256SUMS.
+- `windows/`: the runtime's `dependencies.json`, the LGPL compile patch and SHA256SUMS. The URLs in `dependencies.json` (`sources` and `correspondingSources`) are the sources; each is pinned by sha256. The prebuilt runtime archive's upstream download may no longer be served, so every alkemyo Windows package also carries that archive and the source archives in its `SourceArchives` folder.
 - `RELINK.md`: how to build your own copy of each library and use it with alkemyo.
 
 ## Exact sources
