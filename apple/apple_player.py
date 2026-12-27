@@ -154,7 +154,8 @@ def linked_paths(binary):
 
 def check_binary(binary, name, required_symbols=(), forbidden_symbols=()):
     """Fails unless the binary links only its allow-listed frameworks and system libraries, and none of the
-    forbidden libraries' symbols (gnutls, gmp, nettle, OpenSSL, LuaJIT, Vulkan, shaderc, dav1d, uavs3d) are in it."""
+    forbidden libraries' symbols (gnutls, gmp, nettle, OpenSSL, LuaJIT, Vulkan, shaderc, uavs3d, and dav1d outside
+    AlkemyoFFmpeg) are in it."""
     rules = allowlist(); own = '@rpath/' + name + '.framework/' + name
     allowed = ['@rpath/' + other + '.framework/' + other for other in rules['frameworks'][name]['links']]
     problems = []
@@ -163,7 +164,9 @@ def check_binary(binary, name, required_symbols=(), forbidden_symbols=()):
         problems.append('links ' + path)
     symbols = output(['nm', '-g', '-j', binary]).split()
     defined = set(output(['nm', '-g', '-U', '-j', binary]).split())
+    own_archives = {e['symbols'] for e in rules['ffmpeg_archives']} if name == 'AlkemyoFFmpeg' else set()
     for prefix in rules['forbidden_symbol_prefixes']:
+        if prefix in own_archives: continue
         hits = [s for s in symbols if s.startswith(prefix)]
         if hits: problems.append('has ' + prefix + '* symbols, e.g. ' + hits[0])
     for symbol in required_symbols:
@@ -180,6 +183,26 @@ def ffmpeg_spec():
     return json.loads((ROOT / 'apple/pins/ffmpeg-source.json').read_text(encoding='utf-8'))['ffmpeg']
 
 
+def pkg_config():
+    """The pinned pkgconf that bootstrap-player.py builds; else the one on the PATH (the archive scripts' tools folder)."""
+    own = CACHE / 'ffmpeg-expanded/tools/bin/pkgconf'
+    return own if own.exists() else shutil.which('pkg-config') or 'pkg-config'
+
+
+def ffmpeg_archives(platform, sdk, directory):
+    """The allow-listed static libraries linked into AlkemyoFFmpeg (dav1d, the AV1 decoder for devices without one in
+    hardware), with pkg-config files for FFmpeg's configure. Returns the folder of those files, the libraries and records."""
+    include = directory / 'ffmpeg-include'; pc = directory / 'ffmpeg-pkgconfig'; libraries, records = [], []
+    for d in [include, pc]: d.mkdir(parents=True, exist_ok=True)
+    for entry in allowlist()['ffmpeg_archives']:
+        library, record = extract_static(entry['name'], platform, sdk, directory / 'ffmpeg-libs')
+        extract_headers(entry['name'], platform, sdk, include, entry['headers'])
+        write_changed(pc / (entry['pkg'] + '.pc'), ('Name: ' + entry['pkg'] + '\nDescription: allow-listed static ' + entry['name'] + '\nVersion: ' +
+                      entry['version'] + '\nLibs: ' + str(library) + '\nCflags: -I' + str(include) + '\n').encode())
+        libraries.append(library); records.append(record)
+    return pc, libraries, records
+
+
 def ffmpeg_options(source, prefix, flags):
     options = [str(source / 'configure'), '--prefix=' + str(prefix), '--arch=aarch64',
                '--target-os=darwin', '--enable-cross-compile', '--cc=clang', '--cxx=clang++',
@@ -187,7 +210,10 @@ def ffmpeg_options(source, prefix, flags):
                '--disable-gpl', '--disable-nonfree', '--disable-autodetect', '--disable-doc',
                '--disable-programs', '--disable-indevs', '--disable-outdevs',
                '--enable-network', '--enable-securetransport', '--enable-videotoolbox',
-               '--enable-audiotoolbox', '--extra-cflags=' + flags, '--extra-ldflags=' + flags]
+               '--enable-audiotoolbox',
+               # --disable-autodetect leaves these system libraries out: packed MKV subtitles (mkvmerge's default for PGS and VobSub),
+               # PNG covers and gzip over HTTP need them.
+               '--enable-zlib', '--enable-bzlib', '--enable-libdav1d', '--pkg-config=' + str(pkg_config()), '--extra-cflags=' + flags, '--extra-ldflags=' + flags]
     rules = allowlist()['ffmpeg_configure']
     missing = [o for o in rules['required'] if o not in options]
     forbidden = [o for o in options if o in rules['forbidden']]
@@ -195,8 +221,8 @@ def ffmpeg_options(source, prefix, flags):
     return options
 
 
-def build_ffmpeg(directory, sdkpath, target):
-    """FFmpeg's static libraries for one slice, LGPL 2.1, with Apple's TLS, VideoToolbox and AudioToolbox."""
+def build_ffmpeg(platform, sdk, directory, sdkpath, target):
+    """FFmpeg's static libraries for one slice, LGPL 2.1, with Apple's TLS, VideoToolbox, AudioToolbox and dav1d."""
     spec = ffmpeg_spec()
     archive = CACHE / 'ffmpeg-expanded/downloads' / ('ffmpeg-' + spec['version'] + '.tar.xz')
     if not archive.exists():
@@ -211,12 +237,13 @@ def build_ffmpeg(directory, sdkpath, target):
     build = directory / 'ffmpeg-build'; build.mkdir(parents=True, exist_ok=True)
     prefix = directory / 'ffmpeg-install'
     options = ffmpeg_options(source, prefix, '-target ' + target + ' -isysroot ' + sdkpath)
-    fingerprint = {'source': spec, 'command': options}
+    pc, archives, records = ffmpeg_archives(platform, sdk, directory)
+    fingerprint = {'source': spec, 'command': options, 'static_libraries': records}
     record = build / 'inputs.json'
     names = allowlist()['frameworks']['AlkemyoFFmpeg']['libraries']
     libraries = {n: prefix / 'lib' / ('lib' + n + '.a') for n in names}
     if not record.exists() or json.loads(record.read_text(encoding='utf-8')) != fingerprint or not all(p.exists() for p in libraries.values()):
-        env = dict(os.environ); env.pop('MACOSX_DEPLOYMENT_TARGET', None)
+        env = dict(os.environ, PKG_CONFIG_LIBDIR=str(pc)); env.pop('MACOSX_DEPLOYMENT_TARGET', None)
         for name, command in [('configure', options), ('make', ['make', '-j6']), ('install', ['make', 'install'])]:
             with (build / (name + '.log')).open('w', encoding='utf-8') as log:
                 run(command, cwd=build, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -227,25 +254,25 @@ def build_ffmpeg(directory, sdkpath, target):
         raise RuntimeError('FFmpeg licence is ' + (licence.group(1) if licence else 'unknown') + ', expected ' + expected)
     fingerprint['licence'] = licence.group(1)
     fingerprint['libraries'] = {n: digest(p) for n, p in libraries.items()}
-    return libraries, prefix / 'include', fingerprint
+    return libraries, archives, prefix / 'include', fingerprint
 
 
 def ffmpeg_framework(platform, sdk, directory):
     """One AlkemyoFFmpeg.framework: every FFmpeg static library force-loaded into one dylib, with its headers."""
     slice_info = PLATFORMS[platform]['sdks'][sdk]; sdkpath = sdk_path(sdk); target = slice_info['target']
-    libraries, include, record = build_ffmpeg(directory, sdkpath, target)
+    libraries, archives, include, record = build_ffmpeg(platform, sdk, directory, sdkpath, target)
     framework = directory / 'AlkemyoFFmpeg.framework'; framework.mkdir(parents=True, exist_ok=True)
     binary = framework / 'AlkemyoFFmpeg'
     command = ['xcrun', '--sdk', sdk, 'clang', '-target', target, '-isysroot', sdkpath, '-dynamiclib',
                '-Wl,-install_name,@rpath/AlkemyoFFmpeg.framework/AlkemyoFFmpeg', '-Wl,-dead_strip_dylibs', '-o', str(binary)]
     command += link_map('AlkemyoFFmpeg', sdk)
-    command += ['-Wl,-force_load,' + str(p) for p in libraries.values()]
+    command += ['-Wl,-force_load,' + str(p) for p in libraries.values()] + [str(p) for p in archives]
     for name in FFMPEG_FRAMEWORKS: command += ['-framework', name]
     command += ['-lz', '-lbz2', '-liconv']
     with (directory / 'ffmpeg-link.log').open('w', encoding='utf-8') as log: run(command, stdout=log, stderr=subprocess.STDOUT)
     shutil.copytree(include, framework / 'Headers', dirs_exist_ok=True)
     info_plist(framework, 'AlkemyoFFmpeg', allowlist()['frameworks']['AlkemyoFFmpeg']['identifier'], platform, sdk)
-    checked = check_binary(binary, 'AlkemyoFFmpeg', required_symbols=['_avformat_open_input', '_avcodec_send_packet', '_avutil_license'])
+    checked = check_binary(binary, 'AlkemyoFFmpeg', required_symbols=['_avformat_open_input', '_avcodec_send_packet', '_avutil_license', '_ff_libdav1d_decoder'])
     debug_symbols(binary, framework)
     run(['codesign', '--force', '--sign', '-', framework])
     return framework, dict(record, sdk=sdk, target=target, link_command=command, **checked)

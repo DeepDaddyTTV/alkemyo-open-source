@@ -139,6 +139,8 @@ def build(libraries, archive_cache):
                '--disable-ffplay', '--enable-ffmpeg', '--enable-ffprobe',
                '--disable-outdevs', '--disable-indevs', '--enable-indev=lavfi',
                '--enable-network', '--enable-videotoolbox', '--enable-audiotoolbox',
+               # Off with --disable-autodetect: packed MKV subtitles, PNG covers and gzip over HTTP need them.
+               '--enable-zlib', '--enable-bzlib',
                '--enable-securetransport', '--enable-libdav1d', '--enable-libuavs3d',
                '--enable-libass', '--enable-libfreetype', '--enable-libfribidi',
                '--enable-libharfbuzz', '--enable-libxml2',

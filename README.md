@@ -8,7 +8,7 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 
 | Platform | Component | Version | Licence | How it's linked |
 |---|---|---|---|---|
-| iPhone, iPad, Apple TV | FFmpeg (AlkemyoFFmpeg.framework) | 8.1.2 | LGPL 2.1 or later (`--disable-gpl --disable-nonfree`) | dynamic framework |
+| iPhone, iPad, Apple TV | FFmpeg (AlkemyoFFmpeg.framework) | 8.1.2 | LGPL 2.1 or later (`--disable-gpl --disable-nonfree`) | dynamic framework; from 0.59.1 build 2 with dav1d 1.5.3 (BSD 2-Clause) linked statically inside it |
 | iPhone, iPad, Apple TV | mpv (AlkemyoMPV.framework) | 0.41.0, commit 41f6a645 | LGPL 2.1 or later (`-Dgpl=false`) | dynamic framework; libass, FriBidi, HarfBuzz, FreeType, libunibreak, libplacebo, Little CMS, libdovi, uchardet and libbluray are linked statically inside it |
 | iPhone, iPad, Apple TV (from 0.58.0) | libass with FreeType, HarfBuzz, FriBidi and libunibreak (AlkemyoASS.framework) | 0.17.5 | ISC (FriBidi LGPL 2.1 or later; FreeType FTL, HarfBuzz MIT, libunibreak Zlib) | dynamic framework, used by alkemyo's AUTOMAIL engine |
 | Linux | FFmpeg, mpv, libplacebo, dav1d, libdisplay-info | 8.1.2, 0.41.0, 7.360.1, 1.5.3, 0.2.0 | LGPL 2.1+ (dav1d BSD-2-Clause, libdisplay-info MIT) | shared libraries next to the app (`$ORIGIN`) |
@@ -33,7 +33,7 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 
 ## Exact sources
 
-Each alkemyo build that ships these libraries gets a **GitHub Release** in this repository, tagged with the build (`build-57` for Build 57, `v0.58.0` for 0.58.0, `v0.59.1` for 0.59.1, `v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds). Its assets are the exact upstream source archives used, listed with their sha256 in the build's folder (`build-57/`, `0.58.0/` or `0.59.0/`: `README.md`, `manifest.json` and `SHA256SUMS`). The `apple/` builder on the release's tag is the one that matches that build. The builders refuse any archive whose checksum doesn't match.
+Each alkemyo build that ships these libraries gets a **GitHub Release** in this repository, tagged with the build (`build-57` for Build 57, `v0.58.0` for 0.58.0, `v0.59.1` for 0.59.1, `v0.59.1-tf2` for 0.59.1 build 2, `v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds). Its assets are the exact upstream source archives used, listed with their sha256 in the build's folder (`build-57/`, `0.58.0/`, `0.59.0/`, `0.59.1/` or `0.59.1-build-2/`: `README.md`, `manifest.json` and `SHA256SUMS`). The `apple/` builder on the release's tag is the one that matches that build. The builders refuse any archive whose checksum doesn't match.
 
 Upstream sources:
 - FFmpeg: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz

@@ -9,17 +9,23 @@ Windows reaches https through Schannel, Windows' own TLS. Linux uses the distrib
 dynamically and declared in the package's Depends, never built here or bundled (Mac ruling 2026-10-30, as the shipped
 .deb already does); the script refuses a gnutls library inside the install prefix. Android takes no TLS or bignum library
 at all (FFmpeg there opens local and plain HTTP sources; TLS comes through alkemyo_media's own I/O) and links for 16 KB
-pages. It writes a receipt (configure line, source hash,
+pages. zlib is required everywhere: Matroska files pack picture subtitles with it (mkvmerge does so by default), and without
+it such a track is empty. Linux and Android link the system's; Windows has none, so the pinned zlib
+(android/automail-zlib-source.json) is built here first and linked in statically. A build whose config.h has no zlib is
+refused. It writes a receipt (configure line, source hash,
 the hash of every library) and the licence texts next to the libraries.
 
 Usage: build-ffmpeg.py --target windows-x64|linux-x64|linux-arm64|android-arm64|android-arm|android-x86_64 --out DIR
-                       [--archive ffmpeg-X.tar.xz] [--ndk DIR] [--tls-prefix DIR] [--zlib-prefix DIR] [--jobs N]
+                       [--archive ffmpeg-X.tar.xz] [--zlib-archive zlib-X.tar.gz] [--ndk DIR] [--tls-prefix DIR]
+                       [--jobs N]
 """
 import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 PIN = ROOT / 'mac/scripts/player-ffmpeg-source.json'
+ZLIB_PIN = HERE / 'automail-zlib-source.json'
+MINGW = 'x86_64-w64-mingw32-'
 TARGETS = ('windows-x64', 'linux-x64', 'linux-arm64', 'android-arm64', 'android-arm', 'android-x86_64')
 ANDROID_API = 29
 # Android hands video to MediaCodec, so its FFmpeg keeps audio and subtitle decoders only.
@@ -50,14 +56,15 @@ def configure_args(target, prefix, ndk=None, tls_prefix=None, zlib_prefix=None):
             '--disable-debug', '--disable-autodetect', '--disable-avdevice', '--disable-avfilter', '--disable-swscale',
             '--disable-encoders', '--disable-muxers', '--enable-muxer=' + ','.join(MUXERS), '--disable-devices', '--disable-protocols',
             '--enable-protocol=' + ','.join(PROTOCOLS)]
-    # zlib (compressed Matroska headers, gzip over HTTP): the system's on Linux and Android, a pinned static build on Windows.
-    if not target.startswith('windows') or zlib_prefix:
-        args += ['--enable-zlib']
-    if target == 'windows-x64' and zlib_prefix:
+    # zlib (packed Matroska tracks, gzip over HTTP): the system's on Linux and Android, a pinned static build on Windows.
+    args += ['--enable-zlib']
+    if target == 'windows-x64':
+        if not zlib_prefix:
+            raise ValueError('Windows needs the static zlib prefix')
         args += [f'--extra-cflags=-I{zlib_prefix}/include', f'--extra-ldflags=-L{zlib_prefix}/lib']
     if target == 'windows-x64':
         # Schannel is Windows' own TLS; D3D11VA is the decoder alkemyo_video asks for.
-        args += ['--target-os=mingw32', '--arch=x86_64', '--cross-prefix=x86_64-w64-mingw32-', '--enable-w32threads', '--enable-d3d11va',
+        args += ['--target-os=mingw32', '--arch=x86_64', f'--cross-prefix={MINGW}', '--enable-w32threads', '--enable-d3d11va',
                  '--enable-schannel']
     elif target.startswith('linux-'):
         arch = 'x86_64' if target == 'linux-x64' else 'aarch64'
@@ -134,6 +141,36 @@ def licence_flags(config_h):
     return {'gpl': flag('CONFIG_GPL'), 'nonfree': flag('CONFIG_NONFREE'), 'version3': flag('CONFIG_VERSION3')}
 
 
+def zlib_flag(config_h):
+    """Whether FFmpeg's configure really turned zlib on (config.h CONFIG_ZLIB)."""
+    return re.search(r'^#define\s+CONFIG_ZLIB\s+1\b', pathlib.Path(config_h).read_text(), re.M) is not None
+
+
+def fetch(pin, archive, name):
+    """The pinned archive, downloaded when it is not there yet; anything but its checksum is refused."""
+    if not archive.exists():
+        urllib.request.urlretrieve(pin['url'], archive)
+    if digest(archive) != pin['sha256']:
+        sys.exit(f'{archive}: not the pinned {name} {pin["version"]} (sha256 mismatch)')
+    return archive
+
+
+def build_zlib(work, archive, jobs):
+    """The pinned zlib as a static library for Windows: (its install prefix, its licence text)."""
+    pin = json.loads(ZLIB_PIN.read_text())['zlib']
+    fetch(pin, archive or work / f"zlib-{pin['version']}.tar.gz", 'zlib')
+    source, prefix = work / f"zlib-{pin['version']}", work / 'zlib-windows-x64'
+    if not source.exists():
+        with tarfile.open(archive or work / f"zlib-{pin['version']}.tar.gz") as tar:
+            tar.extractall(work, filter='data')
+    subprocess.run(['make', '-f', 'win32/Makefile.gcc', f'PREFIX={MINGW}', f'-j{jobs}', 'libz.a'], cwd=source, check=True)
+    # Its own install step builds zlib1.dll as well; only the static library may be there to link.
+    for name, folder in (('libz.a', 'lib'), ('zlib.h', 'include'), ('zconf.h', 'include')):
+        (prefix / folder).mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source / name, prefix / folder / name)
+    return prefix, source / pin['licence_file']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--target', required=True, choices=TARGETS)
@@ -141,7 +178,7 @@ def main():
     parser.add_argument('--archive', type=pathlib.Path, help='the pinned source archive, when already downloaded')
     parser.add_argument('--ndk', help='Android NDK root (Android targets)')
     parser.add_argument('--tls-prefix', help='Mbed TLS install prefix (Android targets)')
-    parser.add_argument('--zlib-prefix', help='static zlib install prefix (Windows)')
+    parser.add_argument('--zlib-archive', type=pathlib.Path, help='the pinned zlib archive, when already downloaded (Windows)')
     parser.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     args = parser.parse_args()
 
@@ -151,11 +188,8 @@ def main():
     out = args.out.absolute()
     work = out / 'work'
     work.mkdir(parents=True, exist_ok=True)
-    archive = args.archive or work / f"ffmpeg-{pin['version']}.tar.xz"
-    if not archive.exists():
-        urllib.request.urlretrieve(pin['url'], archive)
-    if digest(archive) != pin['sha256']:
-        sys.exit(f'{archive}: not the pinned FFmpeg {pin["version"]} (sha256 mismatch)')
+    archive = fetch(pin, args.archive or work / f"ffmpeg-{pin['version']}.tar.xz", 'FFmpeg')
+    zlib_prefix, zlib_licence = build_zlib(work, args.zlib_archive, args.jobs) if args.target == 'windows-x64' else (None, None)
     source = work / f"ffmpeg-{pin['version']}"
     if not source.exists():
         with tarfile.open(archive) as tar:
@@ -163,11 +197,13 @@ def main():
     prefix = out / args.target
     build = work / ('build-' + args.target)
     build.mkdir(exist_ok=True)
-    configure = configure_args(args.target, prefix, args.ndk, args.tls_prefix, args.zlib_prefix)
+    configure = configure_args(args.target, prefix, args.ndk, args.tls_prefix, zlib_prefix)
     subprocess.run([str(source / 'configure')] + configure, cwd=build, check=True)
     flags = licence_flags(build / 'config.h')
     if flags['gpl'] or flags['nonfree'] or flags['version3']:
         sys.exit(f'configured as {flags}: refusing anything but LGPL version 2.1')
+    if not zlib_flag(build / 'config.h'):
+        sys.exit('configured without zlib: packed Matroska subtitles would be empty')
     subprocess.run(['make', f'-j{args.jobs}'], cwd=build, check=True)
     subprocess.run(['make', 'install'], cwd=build, check=True)
     bundled = sorted(p.name for p in prefix.rglob('*') if re.match(r'lib(gnutls|nettle|hogweed|gmp|ssl|crypto)\b', p.name))
@@ -185,6 +221,8 @@ def main():
         shutil.copy2(ROOT / 'LICENSES' / name, licences / name)
     notice = 'FFmpeg-NOTICE-android.md' if args.target.startswith('android-') else 'FFmpeg-NOTICE.md'
     shutil.copy2(HERE / notice, licences / 'FFmpeg-NOTICE.md')
+    if zlib_licence:
+        shutil.copy2(zlib_licence, licences / 'zlib-LICENSE.txt')
     libraries = sorted(p for p in prefix.rglob('*') if p.is_file() and re.search(r'\.(dll|so(\.\d+)*|dll\.a)$', p.name))
     receipt = {
         'schema': 1, 'target': args.target, 'ffmpeg': pin['version'], 'source_url': pin['url'], 'source_sha256': pin['sha256'],
@@ -192,6 +230,8 @@ def main():
         'builder_sha256': digest(__file__),
         'libraries': {str(p.relative_to(prefix)): digest(p) for p in libraries},
     }
+    if zlib_licence:
+        receipt['zlib'] = {key: value for key, value in json.loads(ZLIB_PIN.read_text())['zlib'].items() if key in ('version', 'url', 'sha256', 'licence')}
     (prefix / 'ffmpeg-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(prefix)
 

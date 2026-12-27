@@ -14,4 +14,7 @@ decode audio, subtitles and, on Windows and Linux, video.
   `swresample-*.dll` beside `alkemyo_automail.dll`; Linux: `libav*.so.*` and `libswresample.so.*` in the application
   folder; Android: `libav*.so` and `libswresample.so` in the app's native library folder). You may replace them with
   your own compatible build of the same major versions.
+- zlib: on Windows, `avcodec-*.dll` and `avformat-*.dll` contain the unmodified zlib release named in
+  `ffmpeg-receipt.json` (`zlib`), under the zlib licence (`zlib-LICENSE.txt` in this folder).
+  (C) 1995-2022 Jean-loup Gailly and Mark Adler. Linux uses the system's zlib.
 - FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.

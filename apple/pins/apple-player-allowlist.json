@@ -43,7 +43,10 @@
       "--disable-autodetect",
       "--enable-securetransport",
       "--enable-videotoolbox",
-      "--enable-audiotoolbox"
+      "--enable-audiotoolbox",
+      "--enable-libdav1d",
+      "--enable-zlib",
+      "--enable-bzlib"
     ],
     "forbidden": [
       "--enable-version3",
@@ -53,10 +56,18 @@
       "--enable-gmp",
       "--enable-openssl",
       "--enable-libsmbclient",
-      "--enable-libdav1d",
       "--enable-libuavs3d"
     ]
   },
+  "ffmpeg_archives": [
+    {
+      "name": "Libdav1d",
+      "pkg": "dav1d",
+      "version": "1.5.3",
+      "headers": "",
+      "symbols": "_dav1d_"
+    }
+  ],
   "mpv_options": {
     "required": [
       "-Dgpl=false",
@@ -175,7 +186,6 @@
     "gmp": "only needed by gnutls; LGPL 3",
     "nettle": "only needed by gnutls",
     "hogweed": "only needed by gnutls",
-    "Libdav1d": "not enabled in the Apple FFmpeg (AV1 uses FFmpeg's own decoder or VideoToolbox)",
     "Libuavs3d": "not enabled in the Apple FFmpeg",
     "MoltenVK": "mpv is built without Vulkan on iPad and Apple TV",
     "Libshaderc_combined": "mpv is built without Vulkan on iPad and Apple TV",
@@ -226,6 +236,14 @@
         "LGPL-2.1.txt"
       ],
       "source": "https://github.com/mpv-player/mpv/tree/v0.41.0"
+    },
+    "dav1d 1.5.3": {
+      "licence": "BSD 2-Clause",
+      "files": [
+        "dav1d-COPYING.txt"
+      ],
+      "archive": "Libdav1d",
+      "source": "https://code.videolan.org/videolan/dav1d"
     },
     "libass": {
       "licence": "ISC",
