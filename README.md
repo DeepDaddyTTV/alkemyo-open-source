@@ -13,6 +13,9 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 | iPhone, iPad, Apple TV (from 0.58.0) | libass with FreeType, HarfBuzz, FriBidi and libunibreak (AlkemyoASS.framework) | 0.17.5 | ISC (FriBidi LGPL 2.1 or later; FreeType FTL, HarfBuzz MIT, libunibreak Zlib) | dynamic framework, used by alkemyo's AUTOMAIL engine |
 | Linux | FFmpeg, mpv, libplacebo, dav1d, libdisplay-info | 8.1.2, 0.41.0, 7.360.1, 1.5.3, 0.2.0 | LGPL 2.1+ (dav1d BSD-2-Clause, libdisplay-info MIT) | shared libraries next to the app (`$ORIGIN`) |
 | Windows | libmpv-2.dll (mpv with FFmpeg) | mpv-dev-lgpl 20261003 git-413ff0b1cd | LGPL 2.1 or later | DLL next to the app |
+| Windows | FFmpeg for alkemyo's own engine (avcodec-62.dll, avformat-62.dll, avutil-60.dll, swresample-6.dll) | 8.1.2 | LGPL 2.1 or later | DLLs next to the app; zlib 1.3.1 (Zlib) is linked statically inside avcodec and avformat |
+| Windows | FriBidi (libfribidi-0.dll) | 1.0.16 | LGPL 2.1 or later | DLL next to the app |
+| Windows | libass, FreeType, HarfBuzz | 0.17.3, 2.13.3, 10.1.0 | ISC, FTL, MIT | linked into alkemyo's own engine (alkemyo_automail.dll) |
 | Mac | mpv with FFmpeg and the libraries they use (libalkemyo-mpv.dylib) | 0.41.0, 8.1.2 | LGPL 2.1 or later | one replaceable dynamic library in the app's `Frameworks` folder |
 | Android | FFmpeg (libavformat, libavcodec, libavutil, libswresample) | 8.1.2 | LGPL 2.1 or later | shared libraries in the APK |
 | Android | FriBidi (libfribidi.so) | 1.0.16 | LGPL 2.1 or later | shared library in the APK |
@@ -29,6 +32,7 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 - `mac/scripts/`: `bootstrap-player.py` (which uses `build-player-ffmpeg.py`) builds `libalkemyo-mpv.dylib`; `player-dependencies.json` and `player-ffmpeg-source.json` pin its inputs. FFmpeg is compiled from source. mpv and the other libraries are linked from MPVKit's prebuilt static archives. The OpenSSL, GnuTLS, Nettle and GMP entries are listed but not linked.
 - `linux/`: `build-linux-player.py`, `linux-player-sources.json` (pinned tarballs, with sha256 and the mpv git tree id), and the Ubuntu 22.04 Docker entry point.
 - `windows/`: the runtime's `dependencies.json`, the LGPL compile patch and SHA256SUMS. The URLs in `dependencies.json` (`sources` and `correspondingSources`) are the sources; each is pinned by sha256. The prebuilt runtime archive's upstream download may no longer be served, so every alkemyo Windows package also carries that archive and the source archives in its `SourceArchives` folder.
+  The libraries of alkemyo's own Windows engine are separate. Their FFmpeg is built by `android/build-ffmpeg.py --target windows-x64` from `ffmpeg-8.1.2.tar.xz` and `zlib-1.3.1.tar.gz`, and `libfribidi-0.dll` by `windows/build-libass.py` (pins in `windows/automail-libass-source.json`) from `fribidi-1.0.16.tar.xz`. All three archives are assets of the [`v0.59.1-tf2` release](https://github.com/DeepDaddyTTV/alkemyo-open-source/releases/tag/v0.59.1-tf2).
 - `RELINK.md`: how to build your own copy of each library and use it with alkemyo.
 
 ## Exact sources

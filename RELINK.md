@@ -10,6 +10,8 @@ The LGPL lets you change these libraries and run alkemyo with your changed copy.
 ## Windows
 1. Build libmpv-2.dll with the LGPL configuration in `windows/dependencies.json` and `compile-lgpl-libmpv.patch`.
 2. Replace `libmpv-2.dll` in the alkemyo folder. alkemyo records that the runtime is not the shipped one, but it doesn't refuse it. It needs only the libmpv 2 client API.
+3. For the FFmpeg of alkemyo's own engine, run `python3 android/build-ffmpeg.py --target windows-x64 --out <folder>` on Linux with MinGW-w64 (`x86_64-w64-mingw32-gcc`), make and nasm. It needs `ffmpeg-8.1.2.tar.xz` and `zlib-1.3.1.tar.gz`; both are assets of the `v0.59.1-tf2` release, and the script downloads and checks them if you don't pass `--archive` and `--zlib-archive`. Then replace `avcodec-62.dll`, `avformat-62.dll`, `avutil-60.dll` and `swresample-6.dll` with the ones in `<folder>/windows-x64/bin`. Replace all four together, and keep the same FFmpeg major versions.
+4. For FriBidi, run `python3 windows/build-libass.py --target windows-x64 --out <folder>` on the same system, with meson, ninja and pkg-config as well. Then replace `libfribidi-0.dll` with the one in `<folder>/windows-x64/bin`. Keep the same public C API.
 
 ## Mac
 1. On an Apple silicon Mac with Xcode, run `python3 mac/scripts/bootstrap-player.py`. It downloads the pinned inputs, checks each sha256, compiles FFmpeg and writes `mac/output/runtime/libalkemyo-mpv.dylib`. It stops if the result isn't "LGPL version 2.1 or later".
