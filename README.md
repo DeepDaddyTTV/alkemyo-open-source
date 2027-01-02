@@ -17,18 +17,18 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 | Windows | FriBidi (libfribidi-0.dll) | 1.0.16 | LGPL 2.1 or later | DLL next to the app |
 | Windows | libass, FreeType, HarfBuzz | 0.17.3, 2.13.3, 10.1.0 | ISC, FTL, MIT | linked into alkemyo's own engine (alkemyo_automail.dll) |
 | Mac | mpv with FFmpeg and the libraries they use (libalkemyo-mpv.dylib) | 0.41.0, 8.1.2 | LGPL 2.1 or later | one replaceable dynamic library in the app's `Frameworks` folder |
-| Android | FFmpeg (libavformat, libavcodec, libavutil, libswresample) | 8.1.2 | LGPL 2.1 or later | shared libraries in the APK |
+| Android | FFmpeg (libavformat, libavcodec, libavutil, libswresample) | 8.1.2 | LGPL 2.1 or later | shared libraries in the APK; from 0.59.2 with dav1d 1.5.3 (BSD 2-Clause) linked statically inside libavcodec |
 | Android | FriBidi (libfribidi.so) | 1.0.16 | LGPL 2.1 or later | shared library in the APK |
 | Android | libass, FreeType, HarfBuzz | 0.17.5, 2.14.3, 14.2.0 | ISC, FTL, MIT | linked into alkemyo's own media library |
 
 ## Layout
 
-- `LICENSES/`: the full texts of LGPL-2.1, LGPL-3.0 and GPL-3.0. LGPLv3 is a set of extra permissions on top of GPLv3, so both texts are kept.
+- `LICENSES/`: the full texts of LGPL-2.1, LGPL-3.0 and GPL-3.0. LGPLv3 is a set of extra permissions on top of GPLv3, so both texts are kept. `Kometa-Anime-IDs-NOTICE.txt` names the sources of the anime ID list that alkemyo downloads from 0.59.2 on.
 - `apple/`: the iOS and tvOS framework builder (`build.py`, which uses `apple_player.py`; it builds AlkemyoFFmpeg, AlkemyoMPV and AlkemyoASS), its pins and allow-list, and our mpv changes in `patches/`:
   - `libmpv_alkemyo.c`, an LGPL file built into mpv, and the `alkemyo_native_buffer.h` header it includes;
-  - the tvOS AVFoundation audio patch.
+  - the tvOS AVFoundation audio patch (`0003`), and from 0.59.2 the patch that keeps the sound when the sound output changes (`0004`).
   `apple_ass.py` compiles AlkemyoASS's libraries from the sources pinned in `pins/ass-source.json`; `pins/prebuilt-dependencies.json` lists the archives (and their sha256) that the mpv framework statically links.
-- `android/`: `build-ffmpeg.py` (FFmpeg) and `build-android-libass.sh` (FriBidi, libass, FreeType and HarfBuzz), with the pinned versions and sha256.
+- `android/`: `build-android-dav1d.sh` (dav1d, from 0.59.2), `build-ffmpeg.py` (FFmpeg) and `build-android-libass.sh` (FriBidi, libass, FreeType and HarfBuzz), with the pinned versions and sha256.
 - `mac/scripts/`: `bootstrap-player.py` (which uses `build-player-ffmpeg.py`) builds `libalkemyo-mpv.dylib`; `player-dependencies.json` and `player-ffmpeg-source.json` pin its inputs. FFmpeg is compiled from source. mpv and the other libraries are linked from MPVKit's prebuilt static archives. The OpenSSL, GnuTLS, Nettle and GMP entries are listed but not linked.
 - `linux/`: `build-linux-player.py`, `linux-player-sources.json` (pinned tarballs, with sha256 and the mpv git tree id), and the Ubuntu 22.04 Docker entry point.
 - `windows/`: the runtime's `dependencies.json`, the LGPL compile patch and SHA256SUMS. The URLs in `dependencies.json` (`sources` and `correspondingSources`) are the sources; each is pinned by sha256. The prebuilt runtime archive's upstream download may no longer be served, so every alkemyo Windows package also carries that archive and the source archives in its `SourceArchives` folder.
@@ -37,7 +37,7 @@ alkemyo itself, including its AUTOMAIL playback engine, is proprietary. It is **
 
 ## Exact sources
 
-Each alkemyo build that ships these libraries gets a **GitHub Release** in this repository, tagged with the build (`build-57` for Build 57, `v0.58.0` for 0.58.0, `v0.59.1` for 0.59.1, `v0.59.1-tf2` for 0.59.1 build 2, `v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds). Its assets are the exact upstream source archives used, listed with their sha256 in the build's folder (`build-57/`, `0.58.0/`, `0.59.0/`, `0.59.1/` or `0.59.1-build-2/`: `README.md`, `manifest.json` and `SHA256SUMS`). The `apple/` builder on the release's tag is the one that matches that build. The builders refuse any archive whose checksum doesn't match.
+Each alkemyo build that ships these libraries gets a **GitHub Release** in this repository, tagged with the build (`build-57` for Build 57, `v0.58.0` for 0.58.0, `v0.59.1` for 0.59.1, `v0.59.1-tf2` for 0.59.1 build 2, `v0.59.2-tf1` for 0.59.2 build 1, `v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds). Its assets are the exact upstream source archives used, listed with their sha256 in the build's folder (`build-57/`, `0.58.0/`, `0.59.0/`, `0.59.1/`, `0.59.1-build-2/` or `0.59.2-build-1/`: `README.md`, `manifest.json` and `SHA256SUMS`). The `apple/` builder on the release's tag is the one that matches that build. The builders refuse any archive whose checksum doesn't match.
 
 Upstream sources:
 - FFmpeg: https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz

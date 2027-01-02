@@ -323,6 +323,8 @@ def build_ffmpeg_xcframework(platform, work, sdks=None):
 MPV_COMMIT = '41f6a645068483470267271e1d09966ca3b9f413'
 MPV_SHA = '068960e89211f2adc80af03f637fa393fb5e407d3dd23592c8fe8c5490bb7ae4'
 AUDIO_PATCH_SHA = '693e8ace8057ac46c42195949777159c5aa37f9b7ce81f488758481973da9312'
+# 0.59.2: connecting headphones no longer skips up to two seconds of film.
+OUTPUT_PATCH_SHA = '21cce6a3ee03bafffa3348c43aaeccd58aa87d2cad1075023817ae3bacdf70cd'
 MPV_OPTIONS = ['-Dlibmpv=true', '-Dcplayer=false', '-Dgpl=false', '-Dbuildtype=release', '-Ddebug=true', '-Db_lundef=true', '-Dauto_features=disabled',
                '-Dgl=enabled', '-Dplain-gl=enabled', '-Dios-gl=enabled', '-Dvideotoolbox-gl=disabled', '-Dvideotoolbox-pl=disabled',
                '-Dswift-build=disabled', '-Daudiounit=enabled', '-Davfoundation=enabled', '-Dcoreaudio=disabled', '-Dlua=disabled',
@@ -359,6 +361,10 @@ def prepare_mpv_source(work, archive):
     audio = source / 'audio/out/ao_avfoundation.m'
     if 'AlkemyoNativeMPVAVObserver' not in audio.read_text(encoding='utf-8'):
         audio.write_text(re.sub(r'\bAVObserver\b', 'AlkemyoNativeMPVAVObserver', audio.read_text(encoding='utf-8')), encoding='utf-8')
+    patch = ROOT / 'apple/patches/0004-keep-sound-when-the-output-changes.patch'
+    if digest(patch) != OUTPUT_PATCH_SHA: raise RuntimeError('sound output patch checksum mismatch')
+    if not (source / '.alkemyo-output-patched').exists():
+        run(['patch', '-p1', '-i', patch], cwd=source); (source / '.alkemyo-output-patched').touch()
     return source
 
 
@@ -432,7 +438,7 @@ def build_mpv(platform, sdk, work, archive, tools, evidence):
                            forbidden_symbols=['_alkemyo_media_abi', '_alkemyo_media_open', '_alkemyo_subtitle_decode', '_avformat_open_input'])
     receipt = {'schema': 2, 'framework': 'AlkemyoMPV', 'source_commit': MPV_COMMIT, 'source_archive_sha256': MPV_SHA, 'sdk': sdk,
                'target': target, 'options': MPV_OPTIONS, 'builder_sha256': digest(__file__), 'allowlist_sha256': digest(ALLOWLIST),
-               'overlay_sha256': {p: digest(ROOT / p) for p in rules['mpv_overlay']}, 'audio_patch_sha256': AUDIO_PATCH_SHA,
+               'overlay_sha256': {p: digest(ROOT / p) for p in rules['mpv_overlay']}, 'audio_patch_sha256': AUDIO_PATCH_SHA, 'output_patch_sha256': OUTPUT_PATCH_SHA,
                'ffmpeg_sha256': digest(ffmpeg / 'AlkemyoFFmpeg'), 'static_libraries': records, 'binary_sha256': checked['sha256'],
                'load_commands': checked['load_commands'], 'source_compiled': True, 'runtime': 'pending', 'physical_device': 'pending'}
     (evidence / (sdk + '-receipt.json')).write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')

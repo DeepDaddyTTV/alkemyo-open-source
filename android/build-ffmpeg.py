@@ -28,10 +28,16 @@ ZLIB_PIN = HERE / 'automail-zlib-source.json'
 MINGW = 'x86_64-w64-mingw32-'
 TARGETS = ('windows-x64', 'linux-x64', 'linux-arm64', 'android-arm64', 'android-arm', 'android-x86_64')
 ANDROID_API = 29
-# Android hands video to MediaCodec, so its FFmpeg keeps audio and subtitle decoders only.
+# Sound and subtitles; Android hands video to MediaCodec first.
 ANDROID_DECODERS = ('aac', 'aac_latm', 'ac3', 'eac3', 'truehd', 'mlp', 'dca', 'flac', 'alac', 'opus', 'vorbis', 'mp3', 'mp3float', 'mp2',
-                    'mp2float', 'pcm_s16le', 'pcm_s16be', 'pcm_s24le', 'pcm_s24be', 'pcm_s32le', 'pcm_f32le', 'pcm_bluray', 'pcm_dvd',
-                    'ass', 'ssa', 'subrip', 'srt', 'webvtt', 'mov_text', 'text', 'dvbsub', 'dvdsub', 'pgssub')
+                    'mp2float', 'mp1', 'mp1float', 'wmav1', 'wmav2', 'wmapro', 'wmalossless',
+                    'pcm_u8', 'pcm_s8', 'pcm_s16le', 'pcm_s16be', 'pcm_s24le', 'pcm_s24be', 'pcm_s32le', 'pcm_s32be', 'pcm_f32le', 'pcm_f32be',
+                    'pcm_f64le', 'pcm_f64be', 'pcm_bluray', 'pcm_dvd',
+                    'ass', 'ssa', 'subrip', 'srt', 'webvtt', 'movtext', 'text', 'dvbsub', 'dvdsub', 'pgssub')
+# Pictures the device has no MediaCodec for: AV1 by dav1d, linked in statically (build-android-dav1d.sh),
+# the rest by FFmpeg itself. H.264, HEVC, VP8 and VP9 are here for the profiles a device's decoder refuses (10-bit H.264).
+ANDROID_VIDEO_DECODERS = ('h264', 'hevc', 'vp8', 'vp9', 'libdav1d', 'mpeg1video', 'mpeg2video', 'mpeg4', 'msmpeg4v1', 'msmpeg4v2', 'msmpeg4v3',
+                          'h263', 'flv', 'vc1', 'wmv1', 'wmv2', 'wmv3', 'theora', 'prores', 'mjpeg', 'mjpegb', 'ffv1', 'huffyuv', 'ffvhuff')
 PROTOCOLS = ('file', 'http', 'https', 'httpproxy', 'tcp', 'tls', 'crypto', 'data')
 # 0.59.0 dvrRecordingModePolicy remux (remuxContainer mp4, alkemyo_media_remux): the one muxer, for a live fragmented MP4
 # recording rewritten into one MP4 without re-encoding. spdif is the IEC 61937 packer automail_spdif.c opens with
@@ -48,7 +54,7 @@ ANDROID_FORBIDDEN = ('--enable-version3', '--enable-mbedtls', '--enable-openssl'
 ANDROID_PAGE_SIZE = 16384
 
 
-def configure_args(target, prefix, ndk=None, tls_prefix=None, zlib_prefix=None):
+def configure_args(target, prefix, ndk=None, tls_prefix=None, zlib_prefix=None, dav1d_prefix=None):
     """The configure line for one target: shared, no programs, no devices or filters, the MP4 muxer only, explicit hardware and TLS."""
     if target not in TARGETS:
         raise ValueError(f'unknown target {target}')
@@ -77,6 +83,8 @@ def configure_args(target, prefix, ndk=None, tls_prefix=None, zlib_prefix=None):
     else:
         if not ndk:
             raise ValueError('Android targets need --ndk')
+        if not dav1d_prefix:
+            raise ValueError('Android targets need --dav1d-prefix (build-android-dav1d.sh)')
         # android-arm is armeabi-v7a: 32-bit Android, which many Google TVs run even on 64-bit chips (owner's TCL, 2026-12-08).
         arch, triple = {'android-arm64': ('aarch64', 'aarch64-linux-android'), 'android-arm': ('arm', 'armv7a-linux-androideabi'),
                         'android-x86_64': ('x86_64', 'x86_64-linux-android')}[target]
@@ -84,7 +92,8 @@ def configure_args(target, prefix, ndk=None, tls_prefix=None, zlib_prefix=None):
         args += ['--enable-cross-compile', '--target-os=android', f'--arch={arch}', f'--cc={bin_dir}/{triple}{ANDROID_API}-clang',
                  f'--cxx={bin_dir}/{triple}{ANDROID_API}-clang++', f'--ar={bin_dir}/llvm-ar', f'--nm={bin_dir}/llvm-nm',
                  f'--ranlib={bin_dir}/llvm-ranlib', f'--strip={bin_dir}/llvm-strip', '--enable-pthreads', '--disable-decoders',
-                 '--enable-decoder=' + ','.join(ANDROID_DECODERS), f'--extra-ldflags=-Wl,-z,max-page-size={ANDROID_PAGE_SIZE}']
+                 '--enable-decoder=' + ','.join(ANDROID_DECODERS + ANDROID_VIDEO_DECODERS), f'--extra-ldflags=-Wl,-z,max-page-size={ANDROID_PAGE_SIZE}',
+                 '--enable-libdav1d', '--pkg-config=pkg-config', '--pkg-config-flags=--static']
         if tls_prefix:
             # Mbed TLS would force LGPL version 3 (FFmpeg's EXTERNAL_LIBRARY_VERSION3_LIST); Android streams over TLS come
             # through alkemyo_media's own I/O instead.
@@ -94,8 +103,8 @@ def configure_args(target, prefix, ndk=None, tls_prefix=None, zlib_prefix=None):
             # ARMv7-A with NEON (every armeabi-v7a Android device since API 21 has it), Thumb-2 code.
             args += ['--cpu=armv7-a', '--enable-neon', '--enable-thumb']
         if target == 'android-x86_64':
-            # The emulator's (and some Chromebooks') ABI: C paths only. Audio and subtitle decoding needs no hand-written
-            # x86 assembly, which would need nasm and carries text relocations on Android.
+            # The emulator's (and some Chromebooks') ABI: C paths only. The hand-written x86 assembly would need nasm and carries
+            # text relocations on Android.
             args += ['--disable-x86asm']
         for bad in ANDROID_FORBIDDEN:
             if bad in args:
@@ -141,6 +150,12 @@ def licence_flags(config_h):
     return {'gpl': flag('CONFIG_GPL'), 'nonfree': flag('CONFIG_NONFREE'), 'version3': flag('CONFIG_VERSION3')}
 
 
+def missing_decoders(config_components, wanted):
+    """Wanted decoders this configure run left out. FFmpeg only warns about a name it doesn't know (mov_text is movtext there)."""
+    text = pathlib.Path(config_components).read_text()
+    return [name for name in wanted if not re.search(rf'^#define CONFIG_{name.upper()}_DECODER 1$', text, re.M)]
+
+
 def zlib_flag(config_h):
     """Whether FFmpeg's configure really turned zlib on (config.h CONFIG_ZLIB)."""
     return re.search(r'^#define\s+CONFIG_ZLIB\s+1\b', pathlib.Path(config_h).read_text(), re.M) is not None
@@ -179,6 +194,7 @@ def main():
     parser.add_argument('--ndk', help='Android NDK root (Android targets)')
     parser.add_argument('--tls-prefix', help='Mbed TLS install prefix (Android targets)')
     parser.add_argument('--zlib-archive', type=pathlib.Path, help='the pinned zlib archive, when already downloaded (Windows)')
+    parser.add_argument('--dav1d-prefix', type=pathlib.Path, help="build-android-dav1d.sh's prefix for the same ABI (Android targets)")
     parser.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
     args = parser.parse_args()
 
@@ -197,11 +213,19 @@ def main():
     prefix = out / args.target
     build = work / ('build-' + args.target)
     build.mkdir(exist_ok=True)
-    configure = configure_args(args.target, prefix, args.ndk, args.tls_prefix, zlib_prefix)
-    subprocess.run([str(source / 'configure')] + configure, cwd=build, check=True)
+    configure = configure_args(args.target, prefix, args.ndk, args.tls_prefix, zlib_prefix, args.dav1d_prefix)
+    environment = dict(os.environ)
+    if args.target.startswith('android-'):
+        # Only the given dav1d is found, never a library of the build machine.
+        environment.update(PKG_CONFIG_LIBDIR=str(args.dav1d_prefix.absolute() / 'lib/pkgconfig'), PKG_CONFIG_PATH='')
+    subprocess.run([str(source / 'configure')] + configure, cwd=build, check=True, env=environment)
     flags = licence_flags(build / 'config.h')
     if flags['gpl'] or flags['nonfree'] or flags['version3']:
         sys.exit(f'configured as {flags}: refusing anything but LGPL version 2.1')
+    if args.target.startswith('android-'):
+        missing = missing_decoders(build / 'config_components.h', ANDROID_DECODERS + ANDROID_VIDEO_DECODERS)
+        if missing:
+            sys.exit(f'FFmpeg configured without these decoders: {missing}')
     if not zlib_flag(build / 'config.h'):
         sys.exit('configured without zlib: packed Matroska subtitles would be empty')
     subprocess.run(['make', f'-j{args.jobs}'], cwd=build, check=True)
@@ -219,6 +243,8 @@ def main():
     licences.mkdir(exist_ok=True)
     for name in ('FFmpeg-LICENSE.md', 'LGPL-2.1.txt'):
         shutil.copy2(ROOT / 'LICENSES' / name, licences / name)
+    if args.target.startswith('android-'):
+        shutil.copy2(args.dav1d_prefix / 'licenses/dav1d-COPYING.txt', licences / 'dav1d-COPYING.txt')
     notice = 'FFmpeg-NOTICE-android.md' if args.target.startswith('android-') else 'FFmpeg-NOTICE.md'
     shutil.copy2(HERE / notice, licences / 'FFmpeg-NOTICE.md')
     if zlib_licence:

@@ -10,7 +10,7 @@ The LGPL lets you change these libraries and run alkemyo with your changed copy.
 ## Windows
 1. Build libmpv-2.dll with the LGPL configuration in `windows/dependencies.json` and `compile-lgpl-libmpv.patch`.
 2. Replace `libmpv-2.dll` in the alkemyo folder. alkemyo records that the runtime is not the shipped one, but it doesn't refuse it. It needs only the libmpv 2 client API.
-3. For the FFmpeg of alkemyo's own engine, run `python3 android/build-ffmpeg.py --target windows-x64 --out <folder>` on Linux with MinGW-w64 (`x86_64-w64-mingw32-gcc`), make and nasm. It needs `ffmpeg-8.1.2.tar.xz` and `zlib-1.3.1.tar.gz`; both are assets of the `v0.59.1-tf2` release, and the script downloads and checks them if you don't pass `--archive` and `--zlib-archive`. Then replace `avcodec-62.dll`, `avformat-62.dll`, `avutil-60.dll` and `swresample-6.dll` with the ones in `<folder>/windows-x64/bin`. Replace all four together, and keep the same FFmpeg major versions.
+3. For the FFmpeg of alkemyo's own engine, run `python3 android/build-ffmpeg.py --target windows-x64 --out <folder>` on Linux with MinGW-w64 (`x86_64-w64-mingw32-gcc`), make and nasm. It needs `ffmpeg-8.1.2.tar.xz` and `zlib-1.3.1.tar.gz`; both are assets of the `v0.59.2-tf1` release, and the script downloads and checks them if you don't pass `--archive` and `--zlib-archive`. Then replace `avcodec-62.dll`, `avformat-62.dll`, `avutil-60.dll` and `swresample-6.dll` with the ones in `<folder>/windows-x64/bin`. Replace all four together, and keep the same FFmpeg major versions.
 4. For FriBidi, run `python3 windows/build-libass.py --target windows-x64 --out <folder>` on the same system, with meson, ninja and pkg-config as well. Then replace `libfribidi-0.dll` with the one in `<folder>/windows-x64/bin`. Keep the same public C API.
 
 ## Mac
@@ -19,7 +19,7 @@ The LGPL lets you change these libraries and run alkemyo with your changed copy.
 3. Re-sign the library, then the app, with your own identity: `codesign --force --sign "<your identity>" <path>`. Changing the library breaks alkemyo's own signature, so features that need that signature may stop working.
 
 ## Android
-1. Build FFmpeg with `android/build-ffmpeg.py --target android-arm64 --ndk <ndk root> --out <folder>` (`android-arm` for 32-bit devices), and FriBidi with `android/build-android-libass.sh` (its first lines show the arguments). The second script needs meson, ninja and `xz` on your PATH. Both check the pinned sha256.
+1. Build dav1d with `android/build-android-dav1d.sh <ndk root> arm64-v8a <sources dir> <dav1d folder>` (`armeabi-v7a` for 32-bit devices), then FFmpeg with `android/build-ffmpeg.py --target android-arm64 --ndk <ndk root> --dav1d-prefix <dav1d folder> --out <folder>` (`android-arm` for 32-bit devices), and FriBidi with `android/build-android-libass.sh` (its first lines show the arguments). Both shell scripts need meson, ninja and `xz` on your PATH. All of them check the pinned sha256.
 2. Unpack the APK and replace the matching `.so` files in `lib/<abi>/`. Keep the same FFmpeg major versions.
 3. Repack it, align it with `zipalign`, and sign it with your own key using `apksigner`. Android treats a different key as a different app, so uninstall alkemyo first. That removes its data from the device.
 
@@ -39,7 +39,7 @@ FFmpeg's `configure` refuses paths with spaces. Clone this repository, and keep 
 cache, in folders whose paths have no spaces. The cache is `cache/` inside the clone unless you set
 `ALKEMYO_PLAYER_CACHE` to another folder.
 
-1. Check out the tag for your alkemyo version (`v0.59.1` for 0.59.1, `v0.59.1-tf2` for 0.59.1 build 2, `v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds, `v0.58.0`, or `build-57` for Build 57). Get the sources: download
+1. Check out the tag for your alkemyo version (`v0.59.1` for 0.59.1, `v0.59.1-tf2` for 0.59.1 build 2, `v0.59.2-tf1` for 0.59.2 build 1, `v0.59.0` for 0.59.0, `v0.59.0-tf1` to `v0.59.0-tf8` for the 0.59.0 test builds, `v0.58.0`, or `build-57` for Build 57). Get the sources: download
    `ffmpeg-8.1.2.tar.xz` and `mpv-41f6a645.tar.gz` from that GitHub release (check them with `shasum -a 256 -c SHA256SUMS`), and put the FFmpeg archive at
    `<cache>/ffmpeg-expanded/downloads/ffmpeg-8.1.2.tar.xz`. Without it the builder downloads the same file from
    ffmpeg.org. From 0.59.0 test build 6, AlkemyoASS's libraries are compiled from the sources in `apple/pins/ass-source.json`.

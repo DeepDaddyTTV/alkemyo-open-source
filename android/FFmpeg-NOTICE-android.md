@@ -2,7 +2,9 @@
 # FFmpeg in alkemyo (AUTOMAIL)
 
 alkemyo's playback engine, AUTOMAIL, uses FFmpeg (https://ffmpeg.org) to read media files and network streams and to
-decode audio and subtitles; on Android, video is decoded by the system's MediaCodec.
+decode audio and subtitles; on Android, video is decoded by the system's MediaCodec, and by FFmpeg where the device has no
+decoder for it. AV1 is then decoded by dav1d (https://code.videolan.org/videolan/dav1d, BSD-2-Clause, `dav1d-COPYING.txt` in
+this folder), which is linked into `libavcodec.so`.
 
 - Licence: GNU Lesser General Public License, version 2.1 or later (LGPL-2.1-or-later). The texts are in this folder
   (`LGPL-2.1.txt` and FFmpeg's own `FFmpeg-LICENSE.md`). FFmpeg was configured without

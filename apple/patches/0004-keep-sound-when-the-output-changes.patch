@@ -1,0 +1,114 @@
+--- a/audio/out/ao_avfoundation.m	2026-12-29 01:27:14
++++ b/audio/out/ao_avfoundation.m	2026-12-29 01:27:14
+@@ -45,6 +45,10 @@
+     CMAudioFormatDescriptionRef format_description;
+     AlkemyoNativeMPVAVObserver *observer;
+     int64_t end_time_av;
++    // What the renderer was given and has not played yet, on the queue. The
++    // system drops it when the sound output changes.
++    NSMutableArray *queued;
++    bool active, paused;
+ };
+ 
+ static int64_t CMTimeGetNanoseconds(CMTime time)
+@@ -126,6 +130,14 @@
+     }
+ 
+     [p->renderer enqueueSampleBuffer:sample_buffer];
++    while (p->queued.count) {
++        CMSampleBufferRef first = (CMSampleBufferRef)[p->queued objectAtIndex:0];
++        CMTime end = CMTimeAdd(CMSampleBufferGetPresentationTimeStamp(first), CMSampleBufferGetDuration(first));
++        if (CMTimeGetNanoseconds(end) > cur_time_av)
++            break;
++        [p->queued removeObjectAtIndex:0];
++    }
++    [p->queued addObject:(id)sample_buffer];
+ 
+     time_delta = CMTimeGetNanoseconds(CMTimeMake(real_sample_count, samplerate));
+     p->end_time_av = end_time_av + time_delta;
+@@ -145,6 +157,8 @@
+     struct priv *p = ao->priv;
+ 
+     p->end_time_av = -1;
++    p->active = true;
++    p->paused = false;
+     [p->synchronizer setRate:1];
+     [p->renderer requestMediaDataWhenReadyOnQueue:p->queue usingBlock:^{
+         feed(ao);
+@@ -158,6 +172,8 @@
+     dispatch_sync(p->queue, ^{
+         [p->renderer stopRequestingMediaData];
+         [p->renderer flush];
++        [p->queued removeAllObjects];
++        p->active = false;
+         [p->synchronizer setRate:0];
+     });
+ }
+@@ -166,6 +182,7 @@
+ {
+     struct priv *p = ao->priv;
+ 
++    p->paused = paused;
+     if (paused) {
+         [p->synchronizer setRate:0];
+     } else {
+@@ -208,10 +225,25 @@
+ - (void)handleRestartNotification:(NSNotification*)notification {
+     // Use NSString -UTF8String (portable) instead of cfstr_get_cstr, whose
+     // implementation (osdep/utils-mac.c) is only built on macOS (Cocoa).
+-    MP_WARN(ao, "restarting due to system notification; this will cause desync\n");
+-    MP_VERBOSE(ao, "notification name: %s\n", notification.name.UTF8String);
+-    stop(ao);
+-    start(ao);
++    MP_VERBOSE(ao, "sound output changed: %s\n", notification.name.UTF8String);
++    struct priv *p = ao->priv;
++    // The player already counts what the renderer holds as played later. Giving
++    // the same buffers again at their own times keeps the film's clock; starting
++    // over with the next ones skipped up to two seconds of film.
++    dispatch_sync(p->queue, ^{
++        if (!p->active)
++            return;
++        CMTime now = [p->synchronizer currentTime];
++        [p->synchronizer setRate:0];
++        [p->renderer flush];
++        for (id held in p->queued) {
++            CMSampleBufferRef buffer = (CMSampleBufferRef)held;
++            CMTime end = CMTimeAdd(CMSampleBufferGetPresentationTimeStamp(buffer), CMSampleBufferGetDuration(buffer));
++            if (CMTimeCompare(end, now) > 0)
++                [p->renderer enqueueSampleBuffer:buffer];
++        }
++        [p->synchronizer setRate:p->paused ? 0 : 1 time:now];
++    });
+ }
+ @end
+ 
+@@ -256,6 +288,7 @@
+     }
+ #endif
+ 
++    p->queued = [[NSMutableArray alloc] init];
+     [p->synchronizer addRenderer:p->renderer];
+ #if HAVE_MACOS_11_3_FEATURES
+     if (@available(tvOS 14.5, iOS 14.5, macOS 11.3, *)) {
+@@ -320,6 +353,7 @@
+     if (p->renderer) [p->renderer release];
+     if (p->synchronizer) [p->synchronizer release];
+     if (p->queue) dispatch_release(p->queue);
++    [p->queued release];
+     if (p->format_description) CFRelease(p->format_description);
+ 
+ #if TARGET_OS_IPHONE
+@@ -340,11 +374,12 @@
+ 
+     [p->renderer release];
+     [p->synchronizer release];
+-    dispatch_release(p->queue);
+     CFRelease(p->format_description);
+ 
+     [[NSNotificationCenter defaultCenter] removeObserver:p->observer];
+     [p->observer release];
++    [p->queued release];
++    dispatch_release(p->queue);
+ 
+ #if TARGET_OS_IPHONE
+     [AVAudioSession.sharedInstance setActive:NO

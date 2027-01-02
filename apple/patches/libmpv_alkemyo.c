@@ -169,6 +169,20 @@ static bool make_pool(struct priv *p,int width,int height)
     CFRelease(attributes);for(int i=0;i<4;i++) CFRelease(values[i]);
     return result==kCVReturnSuccess;
 }
+// download_picture (run-subtitle-download-selftest.sh builds these lines into mpv's software renderer and looks for the subtitles)
+// A decoder picture in memory. mp_image_from_av_frame leaves out the time, and mpv's compositor draws the subtitles of the
+// picture's own time: without it every line was looked up at 0 s, so no subtitle ever showed over a hardware-decoded SDR film.
+static int download_picture(struct mp_image *image,struct mp_image **out)
+{
+    AVFrame *input=mp_image_to_av_frame(image),*cpu=av_frame_alloc();
+    if (!input || !cpu || av_hwframe_transfer_data(cpu,input,0)<0) {av_frame_free(&input);av_frame_free(&cpu);return MPV_ERROR_UNSUPPORTED;}
+    av_frame_copy_props(cpu,input);struct mp_image *download=mp_image_from_av_frame(cpu);
+    av_frame_free(&input);av_frame_free(&cpu);
+    if (!download) return MPV_ERROR_NOMEM;
+    download->pts=image->pts;
+    *out=download;return 0;
+}
+// download_picture end
 static int render(struct render_backend *ctx,mpv_render_param *params,struct vo_frame *frame)
 {
     struct priv *p=ctx->priv;
@@ -201,11 +215,8 @@ static int render(struct render_backend *ctx,mpv_render_param *params,struct vo_
     if (pl_color_space_is_hdr(&image->params.color)) return MPV_ERROR_UNSUPPORTED;
     struct mp_image *download=NULL;
     if (image->imgfmt==IMGFMT_VIDEOTOOLBOX) {
-        AVFrame *input=mp_image_to_av_frame(image),*cpu=av_frame_alloc();
-        if (!input || !cpu || av_hwframe_transfer_data(cpu,input,0)<0) {av_frame_free(&input);av_frame_free(&cpu);return MPV_ERROR_UNSUPPORTED;}
-        av_frame_copy_props(cpu,input);download=mp_image_from_av_frame(cpu);
-        av_frame_free(&input);av_frame_free(&cpu);
-        if (!download) return MPV_ERROR_NOMEM;
+        int error=download_picture(image,&download);
+        if (error<0) return error;
         image=download;
     }
     if (!make_pool(p,size[0],size[1])) {talloc_free(download);return MPV_ERROR_NOMEM;}
